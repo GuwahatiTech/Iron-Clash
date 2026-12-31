@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #080b14;
+    color: #f1f5f9;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+}
+
+.font-arcade-display {
+  font-family: 'Impact', 'Arial Narrow', 'Franklin Gothic Medium', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.font-arcade-mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.arcade-text-shadow {
+  text-shadow: 0 2px 0 rgba(5, 8, 16, 0.95), 0 0 10px rgba(0, 0, 0, 0.7);
+}
+
+.arcade-text-stroke {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #070a12;
+  text-shadow: 0 3px 0 #070a12;
+}
+
+.arcade-panel {
+  background: linear-gradient(180deg, rgba(19, 25, 42, 0.94) 0%, rgba(10, 14, 25, 0.97) 100%);
+  border: 2px solid rgba(100, 126, 175, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 28px rgba(0, 0, 0, 0.65);
+}
+
+.arcade-bevel-btn {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+  transition: transform 90ms ease, filter 90ms ease, box-shadow 90ms ease;
+}
+
+.arcade-bevel-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.arcade-bevel-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.scanlines {
+  background-image:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.34) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.18) 2px,
+      rgba(0, 0, 0, 0.18) 3px
+    );
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe-animate {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes arcade-pulse-glow {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.animate-arcade-pulse {
+  animation: arcade-pulse-glow 1.3s ease-in-out infinite;
+}
+
+@keyframes banner-pop {
+  0% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  30% {
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-banner-pop {
+  animation: banner-pop 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pixel-flicker {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.animate-pixel-blink {
+  animation: pixel-flicker 1.05s steps(2, end) infinite;
+}

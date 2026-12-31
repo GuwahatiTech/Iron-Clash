@@ -1,0 +1,6 @@
+{
+  "name": "IRON CLASH",
+  "description": "A retro 16-bit style 2D fighting game set in a neon cyber-dojo with three distinct fighters, smart AI, local 2P combat, and synthesized arcade audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
