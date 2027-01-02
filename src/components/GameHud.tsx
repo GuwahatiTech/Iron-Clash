@@ -18,7 +18,9 @@ export interface HudSnapshot {
   p2Combo: number;
   timer: number;
   round: number;
+  roundsToWin: number;
   mode: GameMode;
+  modeLabel: string;
   aiDifficulty: AIDifficulty;
   bannerText: string;
   bannerSub: string;
@@ -88,7 +90,7 @@ export function GameHud({ hud, muted, crtEnabled, onToggleMute, onToggleCrt, onP
                   P1
                 </span>
               </div>
-              <RoundPips won={hud.p1Rounds} total={ROUNDS_TO_WIN} align="left" />
+              <RoundPips won={hud.p1Rounds} total={hud.roundsToWin || ROUNDS_TO_WIN} align="left" />
             </div>
 
             {/* Beveled Health Bar with trailing ghost drain */}
@@ -145,8 +147,8 @@ export function GameHud({ hud, muted, crtEnabled, onToggleMute, onToggleCrt, onP
 
           {/* Center Round Timer */}
           <div className="flex flex-col items-center shrink-0">
-            <div className="font-arcade-mono text-[10px] sm:text-xs font-bold text-slate-300 tracking-wider arcade-text-shadow leading-none mb-1">
-              R{hud.round}
+            <div className="font-arcade-mono text-[9px] sm:text-[11px] font-bold text-slate-300 tracking-wider arcade-text-shadow leading-none mb-1 whitespace-nowrap">
+              {hud.modeLabel ? hud.modeLabel : `R${hud.round}`}
             </div>
             <div
               className={`w-14 sm:w-20 h-11 sm:h-14 flex items-center justify-center bg-slate-950/95 border-2 shadow-[0_4px_14px_rgba(0,0,0,0.8)] ${
@@ -166,10 +168,10 @@ export function GameHud({ hud, muted, crtEnabled, onToggleMute, onToggleCrt, onP
           {/* Player 2 Cluster */}
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-end justify-between gap-2 px-0.5">
-              <RoundPips won={hud.p2Rounds} total={ROUNDS_TO_WIN} align="right" />
+              <RoundPips won={hud.p2Rounds} total={hud.roundsToWin || ROUNDS_TO_WIN} align="right" />
               <div className="flex items-baseline gap-2 min-w-0">
                 <span className="font-arcade-mono text-[11px] sm:text-xs font-bold text-slate-300 arcade-text-shadow uppercase">
-                  {hud.mode === '1p' ? `CPU · ${hud.aiDifficulty}` : 'P2'}
+                  {hud.mode === '2p' ? 'P2' : `CPU · ${hud.aiDifficulty}`}
                 </span>
                 <span className="font-arcade-display text-lg sm:text-2xl leading-none text-white arcade-text-stroke truncate">
                   {p2Spec.name}

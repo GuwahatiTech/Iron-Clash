@@ -3,11 +3,18 @@ import { EXTRA_FIGHTER_BLUEPRINTS, FighterGender, SpecialStyle, buildExtraFighte
 export type FighterId = string;
 export type { FighterGender, SpecialStyle };
 
-export type GameMode = '1p' | '2p';
+export type GameMode = '1p' | '2p' | 'career' | 'tournament' | 'death';
 
 export type AIDifficulty = 'easy' | 'normal' | 'hard';
 
-export type AppScreen = 'title' | 'select' | 'playing' | 'paused' | 'gameover';
+export type AppScreen =
+  | 'title'
+  | 'select'
+  | 'career_hub'
+  | 'tournament_bracket'
+  | 'playing'
+  | 'paused'
+  | 'gameover';
 
 export type MatchPhase = 'intro' | 'fighting' | 'round_end' | 'match_end';
 
@@ -537,6 +544,18 @@ export interface FloatingText {
   maxLife: number;
 }
 
+export interface MatchModifiers {
+  roundsToWin?: number;
+  p1HpOverride?: number;
+  p1MaxHpMult?: number;
+  p1DamageMult?: number;
+  p1SpeedMult?: number;
+  p1MeterGainMult?: number;
+  p2MaxHpMult?: number;
+  p2DamageMult?: number;
+  modeLabel?: string;
+}
+
 export interface MatchStats {
   winnerIndex: 0 | 1;
   winnerId: FighterId;
@@ -558,6 +577,9 @@ export interface MatchStats {
 export interface MatchState {
   mode: GameMode;
   aiDifficulty: AIDifficulty;
+  roundsToWin: number;
+  modeLabel: string;
+  modifiers: MatchModifiers;
   round: number;
   phase: MatchPhase;
   phaseTimer: number;
@@ -586,6 +608,19 @@ export interface MatchState {
   rngState: number;
 }
 
+export type CareerUpgradeKey = 'strike' | 'vitality' | 'agility';
+
+export interface SavedCareerData {
+  playerId: FighterId;
+  boutIndex: number; // 0..9 (10 total bouts; 10 = champion complete)
+  opponents: FighterId[];
+  credits: number;
+  wins: number;
+  losses: number;
+  upgrades: Record<CareerUpgradeKey, number>;
+  champion: boolean;
+}
+
 export interface PlayerProgress {
   winStreak: number;
   bestStreak: number;
@@ -593,6 +628,10 @@ export interface PlayerProgress {
   totalWins: number;
   totalMatches: number;
   totalKOs: number;
+  tournamentsWon: number;
+  bestDeathWave: number;
+  careerTitlesWon: number;
+  savedCareer: SavedCareerData | null;
   muted: boolean;
   crtEnabled: boolean;
 }

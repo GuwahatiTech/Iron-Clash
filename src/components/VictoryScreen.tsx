@@ -1,10 +1,18 @@
-import { RotateCcw, Users, Home } from 'lucide-react';
+import { ArrowRight, Home, RotateCcw, Users } from 'lucide-react';
 import { FIGHTER_SPECS, MatchStats, PlayerProgress } from '../game/types';
 import { FighterCanvas } from './FighterCanvas';
 
 interface VictoryScreenProps {
   stats: MatchStats;
   progress: PlayerProgress;
+  /** Optional custom banner line for Career / Tournament / Death mode */
+  modeTag?: string;
+  /** Optional reward/status pill line (e.g., "+180 CREDITS", "HP RECOVERED +170") */
+  modeNote?: string;
+  /** Label for the primary action button */
+  primaryLabel?: string;
+  /** Whether primary button represents advancing vs replaying */
+  primaryAdvance?: boolean;
   onRematch: () => void;
   onCharacterSelect: () => void;
   onTitle: () => void;
@@ -13,6 +21,10 @@ interface VictoryScreenProps {
 export function VictoryScreen({
   stats,
   progress,
+  modeTag,
+  modeNote,
+  primaryLabel = 'REMATCH',
+  primaryAdvance = false,
   onRematch,
   onCharacterSelect,
   onTitle,
@@ -33,15 +45,23 @@ export function VictoryScreen({
         {/* KO & Winner Header */}
         <div className="text-center">
           <div className="font-arcade-mono text-xs sm:text-sm font-bold tracking-[0.2em] text-red-400">
-            KO · BEST OF 3 COMPLETE
+            {modeTag ?? 'KO · BEST OF 3 COMPLETE'}
           </div>
-          <h2 className="font-arcade-display text-4xl sm:text-6xl leading-none mt-1 arcade-text-stroke" style={{ color: stats.winnerIndex === 0 ? '#fde047' : '#f87171' }}>
+          <h2
+            className="font-arcade-display text-4xl sm:text-6xl leading-none mt-1 arcade-text-stroke"
+            style={{ color: stats.winnerIndex === 0 ? '#fde047' : '#f87171' }}
+          >
             {winnerLabel}
           </h2>
           <div className="mt-1 font-arcade-mono text-xs sm:text-sm text-slate-300">
             {winnerSpec.name} ({winnerSpec.archetype})
             {stats.perfectRound ? ' · PERFECT ROUND' : ''}
           </div>
+          {modeNote && (
+            <div className="mt-2 inline-block px-3 py-1 bg-slate-950/90 border border-amber-400/70 font-arcade-mono text-xs font-black text-amber-300">
+              {modeNote}
+            </div>
+          )}
         </div>
 
         {/* Winner Portrait & Match Stats */}
@@ -77,12 +97,15 @@ export function VictoryScreen({
             <div className="bg-slate-950/90 border border-slate-700/80 p-3">
               <div className="text-[11px] text-slate-400">WIN STREAK</div>
               <div className="text-2xl font-black text-emerald-300 mt-0.5">
-                {progress.winStreak} <span className="text-xs text-slate-400 font-normal">BEST {progress.bestStreak}</span>
+                {progress.winStreak}{' '}
+                <span className="text-xs text-slate-400 font-normal">BEST {progress.bestStreak}</span>
               </div>
             </div>
             <div className="col-span-2 flex items-center justify-between text-xs text-slate-400 px-1 pt-1 border-t border-slate-800">
               <span>Damage P1: {stats.damageP1}</span>
-              <span>Damage {stats.mode === '1p' ? 'CPU' : 'P2'}: {stats.damageP2}</span>
+              <span>
+                Damage {stats.mode === '2p' ? 'P2' : 'CPU'}: {stats.damageP2}
+              </span>
               <span>Time: {stats.totalTime}s</span>
             </div>
           </div>
@@ -96,8 +119,8 @@ export function VictoryScreen({
             onClick={onRematch}
             className="arcade-bevel-btn flex-1 flex items-center justify-center gap-2 py-3 px-6 bg-amber-400 text-slate-950 font-arcade-display text-2xl border-2 border-amber-200 cursor-pointer"
           >
-            <RotateCcw className="w-5 h-5" />
-            REMATCH
+            {primaryAdvance ? <ArrowRight className="w-5 h-5" /> : <RotateCcw className="w-5 h-5" />}
+            {primaryLabel}
           </button>
           <button
             type="button"

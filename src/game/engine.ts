@@ -9,6 +9,7 @@ import {
   GameEvent,
   GameMode,
   MAX_METER,
+  MatchModifiers,
   MatchState,
   PlayerInput,
   ROUNDS_TO_WIN,
@@ -19,8 +20,17 @@ import {
   STAGE_RIGHT,
 } from './types';
 
-function createFighter(playerIndex: 0 | 1, id: FighterId, x: number, facing: 1 | -1): FighterState {
+function createFighter(
+  playerIndex: 0 | 1,
+  id: FighterId,
+  x: number,
+  facing: 1 | -1,
+  maxHpMult = 1,
+  hpOverride?: number
+): FighterState {
   const spec = FIGHTER_SPECS[id];
+  const maxHp = Math.max(100, Math.round(spec.maxHp * maxHpMult));
+  const startHp = hpOverride !== undefined ? Math.max(1, Math.min(maxHp, Math.round(hpOverride))) : maxHp;
   const scarfTrail: Array<{ x: number; y: number }> = [];
   for (let i = 0; i < 6; i++) {
     scarfTrail.push({ x: x - facing * i * 10, y: GROUND_Y - spec.standHeight + 22 });
@@ -33,9 +43,9 @@ function createFighter(playerIndex: 0 | 1, id: FighterId, x: number, facing: 1 |
     vx: 0,
     vy: 0,
     facing,
-    hp: spec.maxHp,
-    displayHp: spec.maxHp,
-    maxHp: spec.maxHp,
+    hp: startHp,
+    displayHp: startHp,
+    maxHp,
     meter: 25, // Start with a spark of meter so first combo unlocks special fast
     roundsWon: 0,
     action: 'idle',
@@ -74,11 +84,17 @@ export function createMatchState(
   p2Id: FighterId,
   mode: GameMode,
   seed = 1337,
-  aiDifficulty: AIDifficulty = 'normal'
+  aiDifficulty: AIDifficulty = 'normal',
+  modifiers: MatchModifiers = {}
 ): MatchState {
+  const roundsToWin = modifiers.roundsToWin ?? ROUNDS_TO_WIN;
+  const modeLabel = modifiers.modeLabel ?? '';
   return {
     mode,
     aiDifficulty,
+    roundsToWin,
+    modeLabel,
+    modifiers,
     round: 1,
     phase: 'intro',
     phaseTimer: 1.55,
@@ -95,11 +111,11 @@ export function createMatchState(
     flashColor: '#ffffff',
     winnerIndex: null,
     roundWinnerIndex: null,
-    roundBannerText: 'ROUND 1',
-    roundBannerSub: 'GET READY',
+    roundBannerText: roundsToWin === 1 ? 'SUDDEN DEATH' : 'ROUND 1',
+    roundBannerSub: roundsToWin === 1 ? (modeLabel || 'ONE ROUND') : 'GET READY',
     fighters: [
-      createFighter(0, p1Id, 390, 1),
-      createFighter(1, p2Id, ARENA_WIDTH - 390, -1),
+      createFighter(0, p1Id, 390, 1, modifiers.p1MaxHpMult ?? 1, modifiers.p1HpOverride),
+      createFighter(1, p2Id, ARENA_WIDTH - 390, -1, modifiers.p2MaxHpMult ?? 1),
     ],
     projectiles: [],
     floatingTexts: [],
@@ -113,16 +129,14 @@ export function createMatchState(
 
 export function resetForNextRound(state: MatchState): void {
   const [p1, p2] = state.fighters;
-  const p1Spec = FIGHTER_SPECS[p1.id];
-  const p2Spec = FIGHTER_SPECS[p2.id];
 
   p1.x = 390;
   p1.y = GROUND_Y;
   p1.vx = 0;
   p1.vy = 0;
   p1.facing = 1;
-  p1.hp = p1Spec.maxHp;
-  p1.displayHp = p1Spec.maxHp;
+  p1.hp = p1.maxHp;
+  p1.displayHp = p1.maxHp;
   p1.meter = Math.max(p1.meter, 25);
   p1.action = 'idle';
   p1.actionTimer = 0;
@@ -148,8 +162,8 @@ export function resetForNextRound(state: MatchState): void {
   p2.vx = 0;
   p2.vy = 0;
   p2.facing = -1;
-  p2.hp = p2Spec.maxHp;
-  p2.displayHp = p2Spec.maxHp;
+  p2.hp = p2.maxHp;
+  p2.displayHp = p2.maxHp;
   p2.meter = Math.max(p2.meter, 25);
   p2.action = 'idle';
   p2.actionTimer = 0;
@@ -338,12 +352,21 @@ function applyHit(
   const atkSpec = FIGHTER_SPECS[attacker.id];
 
   // Damage scaling for long combos keeps matches exciting
+  const dmgMult =
+    attacker.playerIndex === 0
+      ? state.modifiers.p1DamageMult ?? 1
+      : state.modifiers.p2DamageMult ?? 1;
   const comboScale = isBlocked ? 1 : Math.max(0.45, 1 - attacker.comboCount * 0.09);
-  const rawDamage = isBlocked ? atk.chipDamage : Math.round(atk.damage * comboScale);
+  const rawDamage = isBlocked
+    ? Math.max(1, Math.round(atk.chipDamage * dmgMult))
+    : Math.max(1, Math.round(atk.damage * comboScale * dmgMult));
 
   defender.hp = Math.max(0, defender.hp - rawDamage);
   defender.hitFlashTimer = isBlocked ? 0.045 : 0.075;
   attacker.totalDamageDealt += rawDamage;
+
+  const atkMeterMult = attacker.playerIndex === 0 ? state.modifiers.p1MeterGainMult ?? 1 : 1;
+  const defMeterMult = defender.playerIndex === 0 ? state.modifiers.p1MeterGainMult ?? 1 : 1;
 
   if (isBlocked) {
     defender.action = defender.action === 'crouch' || defender.action === 'block_crouch' ? 'block_crouch' : 'block_stand';
@@ -351,8 +374,8 @@ function applyHit(
     defender.stunTimer = atk.blockstun;
     defender.activeAttack = null;
     defender.vx = attacker.facing * atk.knockbackX * 0.52;
-    defender.meter = Math.min(MAX_METER, defender.meter + atk.meterGainDefender * 1.15);
-    attacker.meter = Math.min(MAX_METER, attacker.meter + atk.meterGainAttacker * 0.45);
+    defender.meter = Math.min(MAX_METER, defender.meter + atk.meterGainDefender * 1.15 * defMeterMult);
+    attacker.meter = Math.min(MAX_METER, attacker.meter + atk.meterGainAttacker * 0.45 * atkMeterMult);
     defender.blocksLanded += 1;
 
     state.hitstopTimer = Math.max(state.hitstopTimer, atk.hitstop * 0.55);
@@ -375,8 +398,8 @@ function applyHit(
       attacker.maxCombo = attacker.comboCount;
     }
 
-    attacker.meter = Math.min(MAX_METER, attacker.meter + atk.meterGainAttacker);
-    defender.meter = Math.min(MAX_METER, defender.meter + atk.meterGainDefender);
+    attacker.meter = Math.min(MAX_METER, attacker.meter + atk.meterGainAttacker * atkMeterMult);
+    defender.meter = Math.min(MAX_METER, defender.meter + atk.meterGainDefender * defMeterMult);
 
     const willKnockdown = atk.knockbackY <= -240 || defender.hp <= 0;
     defender.action = defender.hp <= 0 ? 'ko' : willKnockdown ? 'knockdown' : 'hitstun';
@@ -622,12 +645,14 @@ function updateFighterInput(
     }
   }
 
+  const speedMult = f.playerIndex === 0 ? state.modifiers.p1SpeedMult ?? 1 : 1;
+
   if (!f.grounded) {
     // Subtle air control
     if (input.left && !input.right) {
-      f.vx += (-spec.walkSpeed * 0.85 - f.vx) * Math.min(1, dt * 3.5);
+      f.vx += (-spec.walkSpeed * speedMult * 0.85 - f.vx) * Math.min(1, dt * 3.5);
     } else if (input.right && !input.left) {
-      f.vx += (spec.walkSpeed * 0.85 - f.vx) * Math.min(1, dt * 3.5);
+      f.vx += (spec.walkSpeed * speedMult * 0.85 - f.vx) * Math.min(1, dt * 3.5);
     }
     return;
   }
@@ -641,9 +666,9 @@ function updateFighterInput(
     f.bufferedAction = null;
     f.bufferTimer = 0;
     if (input.left && !input.right) {
-      f.vx = -spec.walkSpeed * 0.92;
+      f.vx = -spec.walkSpeed * speedMult * 0.92;
     } else if (input.right && !input.left) {
-      f.vx = spec.walkSpeed * 0.92;
+      f.vx = spec.walkSpeed * speedMult * 0.92;
     } else {
       f.vx *= 0.6;
     }
@@ -663,12 +688,12 @@ function updateFighterInput(
   // Ground movement
   if (input.left && !input.right) {
     const movingBack = f.facing === 1;
-    f.vx = -1 * (movingBack ? spec.backWalkSpeed : spec.walkSpeed);
+    f.vx = -1 * (movingBack ? spec.backWalkSpeed : spec.walkSpeed) * speedMult;
     f.action = movingBack ? 'walk_back' : 'walk_fwd';
     f.walkCycle += Math.abs(f.vx) * dt * 0.032;
   } else if (input.right && !input.left) {
     const movingBack = f.facing === -1;
-    f.vx = movingBack ? spec.backWalkSpeed : spec.walkSpeed;
+    f.vx = (movingBack ? spec.backWalkSpeed : spec.walkSpeed) * speedMult;
     f.action = movingBack ? 'walk_back' : 'walk_fwd';
     f.walkCycle += Math.abs(f.vx) * dt * 0.032;
   } else {
@@ -970,8 +995,8 @@ export function stepMatch(
     if (state.phaseTimer <= 0) {
       state.timeScale = 1;
       state.koZoom = 1;
-      if (p1.roundsWon >= ROUNDS_TO_WIN || p2.roundsWon >= ROUNDS_TO_WIN) {
-        const winIdx: 0 | 1 = p1.roundsWon >= ROUNDS_TO_WIN ? 0 : 1;
+      if (p1.roundsWon >= state.roundsToWin || p2.roundsWon >= state.roundsToWin) {
+        const winIdx: 0 | 1 = p1.roundsWon >= state.roundsToWin ? 0 : 1;
         state.winnerIndex = winIdx;
         state.phase = 'match_end';
         finalizeMatchStats(state, winIdx);

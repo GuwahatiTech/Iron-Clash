@@ -180,7 +180,13 @@ export function CharacterSelect({
           </h1>
           <div className="mt-0.5 font-arcade-mono text-[10px] sm:text-[11px] text-slate-300 tracking-wider truncate">
             {counts.total} FIGHTERS · {counts.male}M / {counts.female}F ·{' '}
-            {mode === '1p'
+            {mode === 'career'
+              ? 'CAREER MODE · PICK YOUR FIGHTER'
+              : mode === 'tournament'
+              ? 'TOURNAMENT · PICK YOUR FIGHTER'
+              : mode === 'death'
+              ? 'DEATH MODE · 1 ROUND SURVIVAL'
+              : mode === '1p'
               ? '1P vs AI'
               : pickingSlot === 0
               ? 'P1 PICKING'
@@ -189,30 +195,36 @@ export function CharacterSelect({
         </div>
 
         {/* Active Slot Toggle */}
-        <div className="flex items-center gap-1 p-0.5 bg-slate-900/95 border border-slate-600/80 shrink-0">
-          <button
-            type="button"
-            onClick={() => onSelectSlot(0)}
-            className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-arcade-mono font-bold cursor-pointer whitespace-nowrap ${
-              pickingSlot === 0
-                ? 'bg-cyan-500 text-slate-950'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            P1
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectSlot(1)}
-            className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-arcade-mono font-bold cursor-pointer whitespace-nowrap ${
-              pickingSlot === 1
-                ? 'bg-red-500 text-white'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            {mode === '1p' ? 'CPU' : 'P2'}
-          </button>
-        </div>
+        {(mode === '1p' || mode === '2p') ? (
+          <div className="flex items-center gap-1 p-0.5 bg-slate-900/95 border border-slate-600/80 shrink-0">
+            <button
+              type="button"
+              onClick={() => onSelectSlot(0)}
+              className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-arcade-mono font-bold cursor-pointer whitespace-nowrap ${
+                pickingSlot === 0
+                  ? 'bg-cyan-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              P1
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectSlot(1)}
+              className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-arcade-mono font-bold cursor-pointer whitespace-nowrap ${
+                pickingSlot === 1
+                  ? 'bg-red-500 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {mode === '1p' ? 'CPU' : 'P2'}
+            </button>
+          </div>
+        ) : (
+          <div className="px-2.5 py-1 bg-slate-900/95 border border-amber-400/70 font-arcade-mono text-[10px] font-black text-amber-300 shrink-0 uppercase">
+            {mode}
+          </div>
+        )}
       </div>
 
       {/* Main 3-Column Roster Stage (Desktop) / Compact Stacked (Mobile) */}
@@ -401,10 +413,17 @@ export function CharacterSelect({
           <span className="font-black truncate" style={{ color: p1Spec.accentLight }}>
             P1: {p1Spec.name}
           </span>
-          <span className="text-slate-500 font-bold">VS</span>
-          <span className="font-black truncate" style={{ color: p2Spec.accentLight }}>
-            {mode === '1p' ? 'CPU' : 'P2'}: {p2Spec.name}
-          </span>
+          {(mode === '1p' || mode === '2p') && (
+            <>
+              <span className="text-slate-500 font-bold">VS</span>
+              <span className="font-black truncate" style={{ color: p2Spec.accentLight }}>
+                {mode === '1p' ? 'CPU' : 'P2'}: {p2Spec.name}
+              </span>
+            </>
+          )}
+          {mode === 'career' && <span className="text-amber-300 text-xs">· 10-BOUT CHAMPIONSHIP</span>}
+          {mode === 'tournament' && <span className="text-violet-300 text-xs">· 8-FIGHTER BRACKET</span>}
+          {mode === 'death' && <span className="text-rose-400 text-xs">· 1 ROUND · HP CARRIES OVER</span>}
         </div>
 
         <button
@@ -414,7 +433,13 @@ export function CharacterSelect({
           className="arcade-bevel-btn flex items-center justify-center gap-2 px-8 sm:px-10 py-2 sm:py-2.5 bg-amber-400 text-slate-950 font-arcade-display text-xl sm:text-2xl tracking-wider border-2 border-amber-200 cursor-pointer w-full sm:w-auto"
         >
           <Swords className="w-5 h-5 sm:w-6 sm:h-6" />
-          FIGHT!
+          {mode === 'career'
+            ? 'START CAREER'
+            : mode === 'tournament'
+            ? 'OPEN BRACKET'
+            : mode === 'death'
+            ? 'ENTER DEATH MODE'
+            : 'FIGHT!'}
         </button>
       </div>
     </div>

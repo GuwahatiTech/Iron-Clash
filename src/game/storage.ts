@@ -9,6 +9,10 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   totalWins: 0,
   totalMatches: 0,
   totalKOs: 0,
+  tournamentsWon: 0,
+  bestDeathWave: 0,
+  careerTitlesWon: 0,
+  savedCareer: null,
   muted: false,
   crtEnabled: false,
 };
@@ -25,6 +29,16 @@ export function loadProgress(): PlayerProgress {
       totalWins: typeof parsed.totalWins === 'number' ? parsed.totalWins : 0,
       totalMatches: typeof parsed.totalMatches === 'number' ? parsed.totalMatches : 0,
       totalKOs: typeof parsed.totalKOs === 'number' ? parsed.totalKOs : 0,
+      tournamentsWon: typeof parsed.tournamentsWon === 'number' ? parsed.tournamentsWon : 0,
+      bestDeathWave: typeof parsed.bestDeathWave === 'number' ? parsed.bestDeathWave : 0,
+      careerTitlesWon: typeof parsed.careerTitlesWon === 'number' ? parsed.careerTitlesWon : 0,
+      savedCareer:
+        parsed.savedCareer &&
+        typeof parsed.savedCareer === 'object' &&
+        typeof parsed.savedCareer.playerId === 'string' &&
+        Array.isArray(parsed.savedCareer.opponents)
+          ? parsed.savedCareer
+          : null,
       muted: typeof parsed.muted === 'boolean' ? parsed.muted : false,
       crtEnabled: typeof parsed.crtEnabled === 'boolean' ? parsed.crtEnabled : false,
     };
