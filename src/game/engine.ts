@@ -220,7 +220,7 @@ export function getAttackHitbox(f: FighterState): RectBox | null {
   const w = atk.width;
   const h = atk.height;
   const x = f.facing === 1 ? f.x + atk.rangeX - 18 : f.x - atk.rangeX + 18 - w;
-  const y = atk.id === 'special' && f.id === 'titan'
+  const y = atk.id === 'special' && spec.specialStyle === 'quake'
     ? GROUND_Y - h
     : baseTop + atk.offsetY;
 
@@ -302,7 +302,7 @@ function startAttack(
   if (attackKey === 'special') {
     f.meter = Math.max(0, f.meter - SPECIAL_METER_COST);
     f.specialsUsed += 1;
-    f.invulnTimer = f.id === 'kai' ? 0.18 : f.id === 'titan' ? 0.22 : 0.08;
+    f.invulnTimer = spec.specialStyle === 'rush' ? 0.18 : spec.specialStyle === 'quake' ? 0.22 : 0.08;
     state.flashAlpha = 0.22;
     state.flashColor = spec.accentLight;
     addShake(state, 0.26);
@@ -509,17 +509,17 @@ function updateFighterInput(
     const atk = f.activeAttack;
     f.actionTimer += dt;
 
-    // KAI Azure Rush bursts forward during active frames with multi-hit flurry!
-    if (f.id === 'kai' && atk.id === 'special' && f.actionTimer >= atk.windup && f.actionTimer <= atk.windup + atk.active) {
+    // Rushdown specials burst forward during active frames with multi-hit flurry!
+    if (spec.specialStyle === 'rush' && atk.id === 'special' && f.actionTimer >= atk.windup && f.actionTimer <= atk.windup + atk.active) {
       f.vx = f.facing * atk.lungeSpeed;
       if (f.attackHitCount < 2 && f.actionTimer > atk.windup + 0.12 && f.attackHasHit) {
         f.attackHasHit = false;
       }
     }
 
-    // VEX Crimson Surge spawns projectile when windup ends
+    // Projectile specials spawn energy wave when windup ends
     if (
-      f.id === 'vex' &&
+      spec.specialStyle === 'projectile' &&
       atk.id === 'special' &&
       !f.attackSpawnedProjectile &&
       f.actionTimer >= atk.windup
@@ -557,9 +557,9 @@ function updateFighterInput(
       });
     }
 
-    // TITAN Aegis Quake emits a ground shockwave burst at active frame start
+    // Quake specials emit a ground shockwave burst at active frame start
     if (
-      f.id === 'titan' &&
+      spec.specialStyle === 'quake' &&
       atk.id === 'special' &&
       !f.attackSpawnedProjectile &&
       f.actionTimer >= atk.windup
@@ -777,7 +777,7 @@ function updatePhysics(f: FighterState, dt: number, events: GameEvent[]): void {
   if (f.grounded && (f.action === 'hitstun' || f.action === 'block_stand' || f.action === 'block_crouch' || f.action === 'knockdown' || f.action === 'ko')) {
     f.vx *= Math.max(0, 1 - dt * 10);
   } else if (f.grounded && f.activeAttack) {
-    if (!(f.id === 'kai' && f.activeAttack.id === 'special')) {
+    if (!(spec.specialStyle === 'rush' && f.activeAttack.id === 'special')) {
       f.vx *= Math.max(0, 1 - dt * 8.5);
     }
   }
@@ -1013,8 +1013,9 @@ export function stepMatch(
   for (let i = 0; i < 2; i++) {
     const atkF = state.fighters[i];
     const defF = state.fighters[i === 0 ? 1 : 0];
+    const atkSpec = FIGHTER_SPECS[atkF.id];
     if (!atkF.activeAttack || atkF.attackHasHit) continue;
-    if (atkF.id === 'vex' && atkF.activeAttack.id === 'special') continue;
+    if (atkSpec.specialStyle === 'projectile' && atkF.activeAttack.id === 'special') continue;
     if (defF.invulnTimer > 0) continue;
 
     const hitbox = getAttackHitbox(atkF);
@@ -1027,7 +1028,7 @@ export function stepMatch(
       const hitY = (Math.max(hitbox.y, hurtbox.y) + Math.min(hitbox.y + hitbox.h, hurtbox.y + hurtbox.h)) * 0.5;
       const blocked = canBlockAttack(defF, inputs[defF.playerIndex], atkF.activeAttack.hitLevel);
       const dmgAtk =
-        atkF.id === 'kai' && atkF.activeAttack.id === 'special'
+        atkSpec.specialStyle === 'rush' && atkF.activeAttack.id === 'special'
           ? { ...atkF.activeAttack, damage: Math.round(atkF.activeAttack.damage * 0.58) }
           : atkF.activeAttack;
       applyHit(state, atkF, defF, dmgAtk, hitX, hitY, blocked, events);

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { ATTACK_BUFFER_WINDOW, createMatchState, getHurtbox, stepMatch } from './engine';
 import { AI_PROFILES, computeAIInput, createAIController } from './ai';
 import { getFighterFrameIndex } from './spriteSheets';
+import { EXTRA_APPEARANCES } from './rosterData';
 import {
   EMPTY_INPUT,
+  FIGHTER_ROSTER,
   FIGHTER_SPECS,
   GROUND_Y,
   ROUNDS_TO_WIN,
@@ -365,3 +367,35 @@ test('sprite sheet frame mapper maps all fighter states cleanly to frames 0..5',
   assert.equal(getFighterFrameIndex(f), 5);
 });
 
+test('31-fighter roster has 17 male and 14 female fighters, all playable with valid appearances and specials', () => {
+  assert.equal(FIGHTER_ROSTER.length, 31);
+  assert.equal(new Set(FIGHTER_ROSTER).size, 31);
+
+  let maleCount = 0;
+  let femaleCount = 0;
+  for (const id of FIGHTER_ROSTER) {
+    const spec = FIGHTER_SPECS[id];
+    assert.ok(spec, `missing spec for ${id}`);
+    if (spec.gender === 'male') maleCount++;
+    else femaleCount++;
+
+    if (id !== 'kai' && id !== 'vex' && id !== 'titan') {
+      assert.ok(EXTRA_APPEARANCES[id], `missing appearance for ${id}`);
+      assert.equal(EXTRA_APPEARANCES[id].gender, spec.gender);
+    }
+
+    const opp = id === 'kai' ? 'vex' : 'kai';
+    const state = createMatchState(id, opp, '2p');
+    skipIntro(state);
+    state.fighters[0].meter = SPECIAL_METER_COST;
+    stepMatch(state, { ...EMPTY_INPUT, special: true, specialPressed: true }, EMPTY_INPUT, 0.016);
+    assert.equal(state.fighters[0].action, 'special', `${id} should enter special`);
+    for (let i = 0; i < 18; i++) {
+      stepMatch(state, EMPTY_INPUT, EMPTY_INPUT, 0.016);
+    }
+    assert.ok(Number.isFinite(state.fighters[0].x) && Number.isFinite(state.fighters[0].y));
+  }
+
+  assert.equal(maleCount, 17);
+  assert.equal(femaleCount, 14);
+});

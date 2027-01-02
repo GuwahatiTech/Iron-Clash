@@ -156,16 +156,17 @@ export function computeAIInput(
   // State transitions when current decision timer expires
   if (ai.timer <= 0) {
     const r = rand(ai);
-    const isKai = me.id === 'kai';
-    const isVex = me.id === 'vex';
-    const isTitan = me.id === 'titan';
+    const meSpec = FIGHTER_SPECS[me.id];
+    const isRush = meSpec.specialStyle === 'rush';
+    const isProj = meSpec.specialStyle === 'projectile';
+    const isQuake = meSpec.specialStyle === 'quake';
     const span = profile.decisionIntervalMin + r * profile.decisionIntervalSpan;
 
     if (dist > 340) {
-      if (isVex && hasMeter && r < profile.specialAggression + 0.16) {
+      if (isProj && hasMeter && r < profile.specialAggression + 0.16) {
         ai.mode = 'special';
         ai.timer = 0.38;
-      } else if (isKai && hasMeter && r < profile.specialAggression + 0.08 && dist < 500) {
+      } else if (isRush && hasMeter && r < profile.specialAggression + 0.08 && dist < 500) {
         ai.mode = 'special';
         ai.timer = 0.4;
       } else if (r < profile.waitChance * 0.8) {
@@ -176,7 +177,7 @@ export function computeAIInput(
         ai.timer = span + 0.14;
       }
     } else if (dist > 175) {
-      if (hasMeter && r < profile.specialAggression + (isVex ? 0.1 : 0)) {
+      if (hasMeter && r < profile.specialAggression + (isProj ? 0.1 : 0)) {
         ai.mode = 'special';
         ai.timer = 0.38;
       } else if (r < 0.56 + profile.approachAttackBonus) {
@@ -197,10 +198,10 @@ export function computeAIInput(
       } else if (oppAttacking && r < profile.blockChance) {
         ai.mode = 'block';
         ai.timer = 0.3;
-      } else if (hasMeter && r < profile.specialAggression + (isTitan ? 0.12 : 0)) {
+      } else if (hasMeter && r < profile.specialAggression + (isQuake ? 0.12 : 0)) {
         ai.mode = 'special';
         ai.timer = 0.38;
-      } else if (r < (isKai ? 0.58 : 0.44) + profile.approachAttackBonus) {
+      } else if (r < (isRush ? 0.58 : 0.44) + profile.approachAttackBonus) {
         ai.mode = 'poke';
         ai.timer = span * 0.78;
       } else if (r < 0.74 + profile.approachAttackBonus * 0.6) {

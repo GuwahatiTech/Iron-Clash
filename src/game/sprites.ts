@@ -1,3 +1,8 @@
+import { EXTRA_APPEARANCES } from './rosterData';
+import {
+  drawCustomFighterPortrait,
+  drawCustomFighterSprite,
+} from './rosterRenderer';
 import {
   drawSpriteSheetFighter,
   drawSpriteSheetPortrait,
@@ -1190,6 +1195,10 @@ export function drawFighterSprite(
     drawSpriteSheetFighter(ctx, sheet, f, options);
     return;
   }
+  if (EXTRA_APPEARANCES[f.id]) {
+    drawCustomFighterSprite(ctx, f, options);
+    return;
+  }
   const spec = FIGHTER_SPECS[f.id];
   const pal = PALETTES[f.id];
   const pose = computePose(f);
@@ -1640,6 +1649,10 @@ export function drawFighterPortrait(
   const sheet = getLoadedSpriteSheet(id);
   if (sheet) {
     drawSpriteSheetPortrait(ctx, width, height, sheet, id, animTime, facing);
+    return;
+  }
+  if (EXTRA_APPEARANCES[id]) {
+    drawCustomFighterPortrait(ctx, width, height, id, animTime, facing);
     return;
   }
   const spec = FIGHTER_SPECS[id];

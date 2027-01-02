@@ -1,4 +1,7 @@
-export type FighterId = 'kai' | 'vex' | 'titan';
+import { EXTRA_FIGHTER_BLUEPRINTS, FighterGender, SpecialStyle, buildExtraFighterSpecs } from './rosterData';
+
+export type FighterId = string;
+export type { FighterGender, SpecialStyle };
 
 export type GameMode = '1p' | '2p';
 
@@ -59,7 +62,9 @@ export interface AttackSpec {
 export interface FighterSpec {
   id: FighterId;
   name: string;
+  gender: FighterGender;
   archetype: string;
+  specialStyle: SpecialStyle;
   specialName: string;
   specialSummary: string;
   accent: string;
@@ -98,13 +103,20 @@ export const ROUNDS_TO_WIN = 2;
 export const MAX_METER = 100;
 export const SPECIAL_METER_COST = 50;
 
-export const FIGHTER_ROSTER: readonly FighterId[] = ['kai', 'vex', 'titan'];
+export const FIGHTER_ROSTER: readonly FighterId[] = [
+  'kai',
+  'vex',
+  'titan',
+  ...EXTRA_FIGHTER_BLUEPRINTS.map((bp) => bp.id),
+];
 
-export const FIGHTER_SPECS: Record<FighterId, FighterSpec> = {
+const BASE_FIGHTER_SPECS: Record<string, FighterSpec> = {
   kai: {
     id: 'kai',
     name: 'KAI',
+    gender: 'male',
     archetype: 'Rushdown',
+    specialStyle: 'rush',
     specialName: 'Azure Rush',
     specialSummary: 'Blazing dash flurry',
     accent: '#06b6d4',
@@ -199,7 +211,9 @@ export const FIGHTER_SPECS: Record<FighterId, FighterSpec> = {
   vex: {
     id: 'vex',
     name: 'VEX',
+    gender: 'male',
     archetype: 'Balanced',
+    specialStyle: 'projectile',
     specialName: 'Crimson Surge',
     specialSummary: 'Energy wave projectile',
     accent: '#ef4444',
@@ -294,7 +308,9 @@ export const FIGHTER_SPECS: Record<FighterId, FighterSpec> = {
   titan: {
     id: 'titan',
     name: 'TITAN',
+    gender: 'male',
     archetype: 'Heavy',
+    specialStyle: 'quake',
     specialName: 'Aegis Quake',
     specialSummary: 'Shockwave armor slam',
     accent: '#f59e0b',
@@ -386,6 +402,11 @@ export const FIGHTER_SPECS: Record<FighterId, FighterSpec> = {
       },
     },
   },
+};
+
+export const FIGHTER_SPECS: Record<FighterId, FighterSpec> = {
+  ...BASE_FIGHTER_SPECS,
+  ...buildExtraFighterSpecs(),
 };
 
 export interface PlayerInput {

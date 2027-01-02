@@ -9,6 +9,7 @@ import { DEFAULT_PROGRESS, loadProgress, recordMatchOutcome, saveProgress } from
 import {
   AIDifficulty,
   AppScreen,
+  FIGHTER_ROSTER,
   FIGHTER_SPECS,
   FighterId,
   GameEvent,
@@ -214,7 +215,8 @@ export default function App() {
         setP1Id(id);
         // In 1P mode, keep AI on a varied opponent if same fighter chosen
         if (modeRef.current === '1p' && id === p2IdRef.current) {
-          const alt: FighterId = id === 'kai' ? 'vex' : id === 'vex' ? 'titan' : 'kai';
+          const idx = FIGHTER_ROSTER.indexOf(id);
+          const alt: FighterId = FIGHTER_ROSTER[(idx + 1) % FIGHTER_ROSTER.length];
           setP2Id(alt);
         } else if (modeRef.current === '2p') {
           setPickingSlot(1);

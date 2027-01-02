@@ -1,7 +1,8 @@
 import { FighterId, FighterState } from './types';
 
 export const SPRITE_SHEET_FRAMES = 6;
-const SPRITE_PATHS: Record<FighterId, string> = {
+const BUNDLED_SPRITE_SHEETS = new Set(['kai', 'vex', 'titan']);
+const SPRITE_PATHS: Record<string, string> = {
   kai: './sprites/kai_sheet.png',
   vex: './sprites/vex_sheet.png',
   titan: './sprites/titan_sheet.png',
@@ -13,13 +14,13 @@ const BASELINE_Y_RATIO = 618 / 640;
 
 // Visual full-cell height in virtual 1280x720 arena coordinates so each fighter
 // keeps authentic relative stature and aligns directly with existing hurtboxes.
-const FIGHTER_RENDER_HEIGHT: Record<FighterId, number> = {
+const FIGHTER_RENDER_HEIGHT: Record<string, number> = {
   kai: 226,
   vex: 234,
   titan: 248,
 };
 
-const FIGHTER_ACCENT: Record<FighterId, { color: string; bright: string }> = {
+const FIGHTER_ACCENT: Record<string, { color: string; bright: string }> = {
   kai: { color: '#06b6d4', bright: '#67e8f9' },
   vex: { color: '#dc2626', bright: '#fca5a5' },
   titan: { color: '#d97706', bright: '#fcd34d' },
@@ -32,7 +33,7 @@ interface SheetEntry {
   status: SheetStatus;
 }
 
-const registry: Record<FighterId, SheetEntry> = {
+const registry: Record<string, SheetEntry> = {
   kai: { img: null, status: 'idle' },
   vex: { img: null, status: 'idle' },
   titan: { img: null, status: 'idle' },
@@ -42,7 +43,12 @@ let flashCanvas: HTMLCanvasElement | null = null;
 let flashCtx: CanvasRenderingContext2D | null = null;
 
 function ensureLoading(id: FighterId): void {
-  const entry = registry[id];
+  if (!BUNDLED_SPRITE_SHEETS.has(id)) return;
+  let entry = registry[id];
+  if (!entry) {
+    entry = { img: null, status: 'idle' };
+    registry[id] = entry;
+  }
   if (entry.status !== 'idle') return;
   if (typeof Image === 'undefined') {
     entry.status = 'error';
@@ -69,8 +75,9 @@ export function preloadFighterSpriteSheets(): void {
 }
 
 export function getLoadedSpriteSheet(id: FighterId): HTMLImageElement | null {
+  if (!BUNDLED_SPRITE_SHEETS.has(id)) return null;
   const entry = registry[id];
-  if (entry.status === 'idle') {
+  if (!entry || entry.status === 'idle') {
     ensureLoading(id);
     return null;
   }
