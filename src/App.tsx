@@ -50,6 +50,8 @@ import { TitleEmblem } from './components/TitleEmblem';
 import { TouchAction, TouchControls } from './components/TouchControls';
 import { TournamentBracket } from './components/TournamentBracket';
 import { VictoryScreen } from './components/VictoryScreen';
+import { AccountControl } from './components/AccountControl';
+import { useAuth } from './context/AuthContext';
 
 function makeEmptyInputState() {
   return {
@@ -103,6 +105,7 @@ function createShowcasePair(): [MatchState['fighters'][0], MatchState['fighters'
 }
 
 export default function App() {
+  const { authReady, user, loadAndMergeCloudProgress, syncProgressToCloud } = useAuth();
   const [screen, setScreen] = useState<AppScreen>('title');
   const [mode, setMode] = useState<GameMode>('1p');
   const [aiDifficulty, setAiDifficulty] = useState<AIDifficulty>('normal');
@@ -190,6 +193,31 @@ export default function App() {
     deathRef.current = deathState;
   }, [deathState]);
 
+  const syncProgressRef = useRef(syncProgressToCloud);
+  useEffect(() => {
+    syncProgressRef.current = syncProgressToCloud;
+  }, [syncProgressToCloud]);
+
+  // One-time cloud progress load & merge when a Google user signs in
+  const signedInUid = user?.uid ?? null;
+  useEffect(() => {
+    if (!authReady || !signedInUid) return;
+    let cancelled = false;
+    loadAndMergeCloudProgress(progressRef.current)
+      .then((merged) => {
+        if (cancelled || !merged) return;
+        saveProgress(merged);
+        setProgress(merged);
+        setCareer(merged.savedCareer);
+      })
+      .catch(() => {
+        // Error already logged & structured by handleFirestoreError
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, signedInUid, loadAndMergeCloudProgress]);
+
   const clearAllInputs = useCallback(() => {
     p1HeldRef.current = makeEmptyInputState();
     p2HeldRef.current = makeEmptyInputState();
@@ -266,6 +294,7 @@ export default function App() {
       setProgress((prev) => {
         const next = { ...prev, savedCareer: fresh };
         saveProgress(next);
+        void syncProgressToCloud(next, false).catch(() => {});
         return next;
       });
       setScreen('career_hub');
@@ -284,7 +313,7 @@ export default function App() {
       return;
     }
     startMatch();
-  }, [launchDeathWave, startMatch]);
+  }, [launchDeathWave, startMatch, syncProgressToCloud]);
 
   const handleCareerUpgrade = useCallback((key: CareerUpgradeKey) => {
     const curr = careerRef.current;
@@ -297,26 +326,29 @@ export default function App() {
     setProgress((prev) => {
       const updated = { ...prev, savedCareer: next };
       saveProgress(updated);
+      void syncProgressToCloud(updated, false).catch(() => {});
       return updated;
     });
-  }, []);
+  }, [syncProgressToCloud]);
 
   const toggleMute = useCallback(() => {
     setProgress((prev) => {
       const next = { ...prev, muted: !prev.muted };
       arcadeAudio.setMuted(next.muted);
       saveProgress(next);
+      void syncProgressToCloud(next, true).catch(() => {});
       return next;
     });
-  }, []);
+  }, [syncProgressToCloud]);
 
   const toggleCrt = useCallback(() => {
     setProgress((prev) => {
       const next = { ...prev, crtEnabled: !prev.crtEnabled };
       saveProgress(next);
+      void syncProgressToCloud(next, true).catch(() => {});
       return next;
     });
-  }, []);
+  }, [syncProgressToCloud]);
 
   const togglePause = useCallback(() => {
     setScreen((prev) => {
@@ -674,6 +706,7 @@ export default function App() {
           }
 
           setProgress(updated);
+          void syncProgressRef.current(updated, false).catch(() => {});
           setVictoryStats(stats);
           setHud(buildHudSnapshot(match));
           setScreen('gameover');
@@ -760,6 +793,7 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-1.5">
+              <AccountControl />
               <button
                 type="button"
                 tabIndex={-1}

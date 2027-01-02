@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private player profile and cloud-synced Iron Clash progress for a signed-in Google account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "description": "Verified Gmail/Google account email address (PII, owner-only)."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Player display name from Google profile."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional Google profile photo URL (empty string if absent)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cloud account record was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile or progress save."
+        },
+        "winStreak": {
+          "type": "integer",
+          "description": "Current win streak (0..1000000)."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "All-time best win streak (0..1000000)."
+        },
+        "highScore": {
+          "type": "integer",
+          "description": "Highest match score (0..1000000000)."
+        },
+        "totalWins": {
+          "type": "integer",
+          "description": "Total matches won (0..1000000)."
+        },
+        "totalMatches": {
+          "type": "integer",
+          "description": "Total matches played (0..1000000)."
+        },
+        "totalKOs": {
+          "type": "integer",
+          "description": "Total rounds won by player (0..10000000)."
+        },
+        "tournamentsWon": {
+          "type": "integer",
+          "description": "Total 8-fighter tournaments won (0..100000)."
+        },
+        "bestDeathWave": {
+          "type": "integer",
+          "description": "Highest wave cleared in Death Mode (0..100000)."
+        },
+        "careerTitlesWon": {
+          "type": "integer",
+          "description": "Total Career championships won (0..100000)."
+        },
+        "muted": {
+          "type": "boolean",
+          "description": "Audio mute preference."
+        },
+        "crtEnabled": {
+          "type": "boolean",
+          "description": "CRT scanline overlay preference."
+        },
+        "hasSavedCareer": {
+          "type": "boolean",
+          "description": "Whether an active or completed Career run is stored."
+        },
+        "savedCareerPlayerId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Fighter ID selected for saved Career run."
+        },
+        "savedCareerBoutIndex": {
+          "type": "integer",
+          "description": "Current Career bout index (0..10)."
+        },
+        "savedCareerOpponents": {
+          "type": "array",
+          "description": "Ordered list of up to 10 Career opponent fighter IDs."
+        },
+        "savedCareerCredits": {
+          "type": "integer",
+          "description": "Saved Career credits (0..10000000)."
+        },
+        "savedCareerWins": {
+          "type": "integer",
+          "description": "Saved Career wins (0..100000)."
+        },
+        "savedCareerLosses": {
+          "type": "integer",
+          "description": "Saved Career losses (0..100000)."
+        },
+        "savedCareerStrike": {
+          "type": "integer",
+          "description": "Career Strike upgrade level (0..5)."
+        },
+        "savedCareerVitality": {
+          "type": "integer",
+          "description": "Career Vitality upgrade level (0..5)."
+        },
+        "savedCareerAgility": {
+          "type": "integer",
+          "description": "Career Agility upgrade level (0..5)."
+        },
+        "savedCareerChampion": {
+          "type": "boolean",
+          "description": "Whether the saved Career run has won the championship."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "displayName",
+        "photoURL",
+        "createdAt",
+        "updatedAt",
+        "winStreak",
+        "bestStreak",
+        "highScore",
+        "totalWins",
+        "totalMatches",
+        "totalKOs",
+        "tournamentsWon",
+        "bestDeathWave",
+        "careerTitlesWon",
+        "muted",
+        "crtEnabled",
+        "hasSavedCareer",
+        "savedCareerPlayerId",
+        "savedCareerBoutIndex",
+        "savedCareerOpponents",
+        "savedCareerCredits",
+        "savedCareerWins",
+        "savedCareerLosses",
+        "savedCareerStrike",
+        "savedCareerVitality",
+        "savedCareerAgility",
+        "savedCareerChampion"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only private profile and cloud game progress document keyed by Firebase Auth UID. Contains email PII so read/write is strictly limited to the verified owner with no list access."
+    }
+  }
+}

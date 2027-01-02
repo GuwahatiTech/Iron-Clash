@@ -1,0 +1,157 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global primitives
+    function isValidId(id) {
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'ownerId', 'email', 'displayName', 'photoURL',
+          'createdAt', 'updatedAt',
+          'winStreak', 'bestStreak', 'highScore',
+          'totalWins', 'totalMatches', 'totalKOs',
+          'tournamentsWon', 'bestDeathWave', 'careerTitlesWon',
+          'muted', 'crtEnabled',
+          'hasSavedCareer', 'savedCareerPlayerId', 'savedCareerBoutIndex',
+          'savedCareerOpponents', 'savedCareerCredits',
+          'savedCareerWins', 'savedCareerLosses',
+          'savedCareerStrike', 'savedCareerVitality', 'savedCareerAgility',
+          'savedCareerChampion'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'displayName', 'photoURL',
+          'createdAt', 'updatedAt',
+          'winStreak', 'bestStreak', 'highScore',
+          'totalWins', 'totalMatches', 'totalKOs',
+          'tournamentsWon', 'bestDeathWave', 'careerTitlesWon',
+          'muted', 'crtEnabled',
+          'hasSavedCareer', 'savedCareerPlayerId', 'savedCareerBoutIndex',
+          'savedCareerOpponents', 'savedCareerCredits',
+          'savedCareerWins', 'savedCareerLosses',
+          'savedCareerStrike', 'savedCareerVitality', 'savedCareerAgility',
+          'savedCareerChampion'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.email is string
+        && data.email.size() > 0
+        && data.email.size() <= 254
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.email == request.auth.token.email
+        && data.displayName is string
+        && data.displayName.size() <= 80
+        && data.photoURL is string
+        && data.photoURL.size() <= 512
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isIntInRange(data.winStreak, 0, 1000000)
+        && isIntInRange(data.bestStreak, 0, 1000000)
+        && isIntInRange(data.highScore, 0, 1000000000)
+        && isIntInRange(data.totalWins, 0, 1000000)
+        && isIntInRange(data.totalMatches, 0, 1000000)
+        && isIntInRange(data.totalKOs, 0, 10000000)
+        && isIntInRange(data.tournamentsWon, 0, 100000)
+        && isIntInRange(data.bestDeathWave, 0, 100000)
+        && isIntInRange(data.careerTitlesWon, 0, 100000)
+        && data.muted is bool
+        && data.crtEnabled is bool
+        && data.hasSavedCareer is bool
+        && data.savedCareerPlayerId is string
+        && data.savedCareerPlayerId.size() <= 32
+        && data.savedCareerPlayerId.matches('^[a-zA-Z0-9_\\-]*$')
+        && isIntInRange(data.savedCareerBoutIndex, 0, 10)
+        && data.savedCareerOpponents is list
+        && data.savedCareerOpponents.size() <= 10
+        && (
+          data.savedCareerOpponents.size() == 0
+          || (
+            data.savedCareerOpponents[0] is string
+            && data.savedCareerOpponents[0].size() <= 32
+          )
+        )
+        && isIntInRange(data.savedCareerCredits, 0, 10000000)
+        && isIntInRange(data.savedCareerWins, 0, 100000)
+        && isIntInRange(data.savedCareerLosses, 0, 100000)
+        && isIntInRange(data.savedCareerStrike, 0, 5)
+        && isIntInRange(data.savedCareerVitality, 0, 5)
+        && isIntInRange(data.savedCareerAgility, 0, 5)
+        && data.savedCareerChampion is bool;
+    }
+
+    // Owner-only private profile and cloud progress (PII isolated)
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update display profile info from Google Auth
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'email', 'displayName', 'photoURL', 'updatedAt'
+          ])
+          // Action: Update player settings (audio/CRT)
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'muted', 'crtEnabled', 'updatedAt'
+          ])
+          // Action: Sync game progress, records, and saved Career run
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'email', 'displayName', 'photoURL', 'updatedAt',
+            'winStreak', 'bestStreak', 'highScore',
+            'totalWins', 'totalMatches', 'totalKOs',
+            'tournamentsWon', 'bestDeathWave', 'careerTitlesWon',
+            'muted', 'crtEnabled',
+            'hasSavedCareer', 'savedCareerPlayerId', 'savedCareerBoutIndex',
+            'savedCareerOpponents', 'savedCareerCredits',
+            'savedCareerWins', 'savedCareerLosses',
+            'savedCareerStrike', 'savedCareerVitality', 'savedCareerAgility',
+            'savedCareerChampion'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+    }
+  }
+}
