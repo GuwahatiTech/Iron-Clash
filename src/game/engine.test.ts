@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATTACK_BUFFER_WINDOW, createMatchState, getHurtbox, stepMatch } from './engine';
 import { AI_PROFILES, computeAIInput, createAIController } from './ai';
-import { getFighterFrameIndex } from './spriteSheets';
+import fs from 'node:fs';
+import path from 'node:path';
+import { getFighterFrameIndex, getFighterSpriteSheetPath } from './spriteSheets';
 import { EXTRA_APPEARANCES } from './rosterData';
 import {
   EMPTY_INPUT,
@@ -398,4 +400,16 @@ test('31-fighter roster has 17 male and 14 female fighters, all playable with va
 
   assert.equal(maleCount, 17);
   assert.equal(femaleCount, 14);
+});
+
+test('all 31 fighters map to real bundled photorealistic sprite sheets on disk', () => {
+  const uniqueSheets = new Set<string>();
+  for (const id of FIGHTER_ROSTER) {
+    const rel = getFighterSpriteSheetPath(id);
+    assert.ok(rel, `missing sprite sheet mapping for ${id}`);
+    const full = path.join(process.cwd(), 'public', rel.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(full), `missing sprite PNG for ${id}: ${full}`);
+    uniqueSheets.add(rel);
+  }
+  assert.equal(uniqueSheets.size, 9);
 });
